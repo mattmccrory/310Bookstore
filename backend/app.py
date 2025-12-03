@@ -1,12 +1,14 @@
 from flask import Flask
 from flask_cors import CORS
 from flask_jwt_extended import JWTManager
+from utils.error_handlers import register_error_handlers
+
 
 app = Flask(__name__)
 CORS(app)
 app.config['JWT_SECRET_KEY'] = 'supersecretkey123'  # move to .env later
 jwt = JWTManager(app)
-
+register_error_handlers(app)
 
 from routes.auth_routes import auth_bp
 from routes.book_routes import book_bp
