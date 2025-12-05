@@ -12,7 +12,8 @@ CREATE TABLE books (
     author VARCHAR(255) NOT NULL,
     buy_price DECIMAL(10,2) NOT NULL,
     rent_price DECIMAL(10,2) NOT NULL,
-    available BOOLEAN DEFAULT TRUE
+    available INT NOT NULL,
+    stock INT NOT NULL
 );
 
 CREATE TABLE orders (

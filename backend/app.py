@@ -14,7 +14,9 @@ from routes.auth_routes import auth_bp
 from routes.book_routes import book_bp
 from routes.order_routes import order_bp
 from routes.manager_routes import manager_bp
+from routes.order_history_routes import history_bp
 
+app.register_blueprint(history_bp)
 app.register_blueprint(auth_bp, url_prefix="/auth")
 app.register_blueprint(book_bp, url_prefix="/books")
 app.register_blueprint(order_bp, url_prefix="/orders")

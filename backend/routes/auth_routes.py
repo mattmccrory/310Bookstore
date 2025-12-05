@@ -8,7 +8,7 @@ auth_service = AuthService()
 @auth_bp.get("/me")
 @jwt_required()
 def me():
-    user = get_jwt_identity()
+    user = int(get_jwt_identity())
     return {"user": user}
 
 @auth_bp.post("/register")
@@ -24,7 +24,7 @@ def register():
 @auth_bp.post("/login")
 def login():
     data = request.json
-    token = auth_service.login(
+    user, token = auth_service.login(
         data["username"],
         data["password"]
     )
@@ -32,4 +32,13 @@ def login():
     if not token:
         return {"error": "Invalid username or password"}, 401
 
-    return {"token": token}
+    return {
+        "message": "Login successful",
+        "token": token,
+        "user": {
+            "id": user["id"],
+            "username": user["username"],
+            "role": user["role"]
+        }
+    }
+

@@ -1,5 +1,6 @@
 from db.connection import get_db_connection
 from flask_bcrypt import Bcrypt
+from flask_bcrypt import check_password_hash
 from flask_jwt_extended import create_access_token
 
 bcrypt = Bcrypt()
@@ -26,19 +27,16 @@ class AuthService:
 
         cursor.execute("SELECT * FROM users WHERE username = %s", (username,))
         user = cursor.fetchone()
+
         conn.close()
 
         if not user:
-            return None
+            return None, None 
 
-        if not bcrypt.check_password_hash(user["password_hash"], password):
-            return None
+        if not check_password_hash(user["password_hash"], password):
+            return None, None
 
-        # Create JWT token
-        token = create_access_token(identity={
-            "id": user["id"],
-            "username": user["username"],
-            "role": user["role"]
-        })
+        # Create token with user identity (including role)
+        token = create_access_token(identity=str(user["id"]))
 
-        return token
+        return user, token

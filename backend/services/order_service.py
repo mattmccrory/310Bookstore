@@ -3,57 +3,72 @@ from db.connection import get_db_connection
 class OrderService:
 
     def create_order(self, user_id, items):
-        """
-        items = [
-            {"book_id": 3, "type": "buy"},
-            {"book_id": 8, "type": "rent"}
-        ]
-        """
 
         conn = get_db_connection()
         cursor = conn.cursor(dictionary=True)
 
         # Calculate total price
-        total_price = 0
+        total_price = 0 
 
         for item in items:
-            cursor.execute(
-                "SELECT buy_price, rent_price FROM books WHERE id = %s",
-                (item["book_id"],)
-            )
+            book_id = item["book_id"]
+            action = item["type"]
+            
+            cursor.execute("SELECT buy_price, rent_price, stock, available FROM books WHERE id=%s",
+                            (book_id,))
             book = cursor.fetchone()
+            
+            if not book:
+                conn.close()
+                return None, "Book not found"
 
-            if item["type"] == "buy":
+            if action == "buy":
+                if book["stock"] <= 0:
+                    conn.close()
+                    return None, f"Book #{book_id} out of stock"
                 total_price += float(book["buy_price"])
-            else:
+
+            elif action == "rent":
+                if book["available"] <= 0:
+                    conn.close()
+                    return None, f"Book #{book_id} unavailable for rent"
                 total_price += float(book["rent_price"])
 
         # Insert into orders table
         cursor.execute("""
-            INSERT INTO orders (user_id, total_price)
-            VALUES (%s, %s)
+            INSERT INTO orders (user_id, payment_status, total_price)
+            VALUES (%s, "Pending", %s)
         """, (user_id, total_price))
 
         order_id = cursor.lastrowid
 
         # Insert order_items
         for item in items:
+            book_id = item["book_id"]
+            action = item["type"]
+            
             cursor.execute("""
                 INSERT INTO order_items (order_id, book_id, type, price)
-                VALUES (%s, %s, %s, (
-                    SELECT CASE
+                SELECT %s, id, %s, 
+                    CASE
                         WHEN %s = 'buy' THEN buy_price
                         ELSE rent_price
                     END
-                    FROM books WHERE id = %s
-                ))
-            """, (
-                order_id,
-                item["book_id"], 
-                item["type"],
-                item["type"],
-                item["book_id"]
-            ))
+                FROM books WHERE id = %s
+            """, (order_id, action, action, book_id))
+
+            if action == "buy":
+                cursor.execute("""
+                    UPDATE books 
+                    SET stock = stock - 1, available = available - 1
+                    WHERE id=%s
+                """, (book_id,))
+            else:  # rent
+                cursor.execute("""
+                    UPDATE books 
+                    SET available = available - 1
+                    WHERE id=%s
+                """, (book_id,))
 
         conn.commit()
         conn.close()
@@ -103,3 +118,44 @@ class OrderService:
         body = "\n".join(lines)
 
         return order["email"], body
+    
+    def save_receipt(self, order_id, body):
+        filename = f"receipt_{order_id}.txt"
+        with open(filename, "w") as f:
+            f.write(body)
+        return filename
+
+
+    def get_all_orders(self):
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+
+        cursor.execute("""
+            SELECT o.id AS order_id, 
+                   o.user_id, 
+                   u.username,
+                   o.total_price,
+                   o.payment_status,
+                   o.created_at
+            FROM orders o
+            JOIN users u ON o.user_id = u.id
+            ORDER BY o.created_at DESC
+        """)
+
+        orders = cursor.fetchall()
+        conn.close()
+        return orders
+
+    def update_payment_status(self, order_id, status):
+        conn = get_db_connection()
+        cursor = conn.cursor()
+
+        cursor.execute("""
+            UPDATE orders
+            SET payment_status = %s
+            WHERE id = %s
+        """, (status, order_id))
+
+        conn.commit()
+        conn.close()
+        return True

@@ -1,0 +1,10 @@
+Order ID: 8
+Date: 2025-12-05 10:02:37
+
+Items:
+- The Way of Kings by Brandon Sanderson (buy) - $22.00
+- Mistborn: The Final Empire by Brandon Sanderson (rent) - $4.00
+- The Hobbit by J.R.R. Tolkien (buy) - $19.00
+- The Terminal List by Jack Carr (rent) - $3.00
+
+Total Amount: $48.00

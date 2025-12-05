@@ -1,0 +1,9 @@
+Order ID: 9
+Date: 2025-12-05 13:19:31
+
+Items:
+- Patriot Games by Tom Clancy (buy) - $14.00
+- The Hobbit by J.R.R. Tolkien (rent) - $4.00
+- The Shadow of What was Lost by James Islington (buy) - $22.00
+
+Total Amount: $40.00
